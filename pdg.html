@@ -52,9 +52,9 @@ form h2,.card h2{margin:0 0 12px;font-size:16px}
 .optl{text-transform:none;letter-spacing:0;font-weight:400}
 .field.need input,.field.need select{border-color:var(--warn);background:var(--warn-bg)}
 .addpart{margin:-2px 0 12px;border-style:dashed;color:var(--accent);border-color:var(--accent)}
-.xp{border:1px dashed var(--accent);border-radius:10px;padding:10px;margin-bottom:10px;background:var(--accent-2)}
+.xp{border:1px dashed var(--accent);border-radius:10px;padding:10px;margin:0 -11px 10px;background:var(--accent-2)}
 .xp-h{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:700;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
-.xp select{width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;background:#fff;margin-bottom:6px}
+.xp select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;margin-bottom:6px}
 .xp-note{font-size:12px;color:var(--mute);margin-top:-2px}
 .combo-list{margin:6px 0 0;padding-left:0;list-style:none}
 .combo-list li{padding:3px 0}
@@ -119,6 +119,7 @@ table.list{width:100%;border-collapse:collapse;margin-top:16px;font-size:13.5px}
 .tbl input[type=text],.tbl input[type=number]{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:7px}
 .mx-wrap{overflow:auto}
 .mx th.sv{writing-mode:vertical-rl;transform:rotate(180deg);height:110px;text-align:left;white-space:nowrap;padding:6px 4px}
+.mx thead th{vertical-align:bottom}
 .mx td.c{text-align:center}
 .mx input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent);cursor:pointer}
 .mx td.nm{min-width:120px}
@@ -576,7 +577,8 @@ function evaluate(){
 /* ---------- một khách nhiều dịch vụ (combo) ----------
    DV1 = các ô B2/B3/B4. DV2.. = các dòng trong #extraParts.
    Các dịch vụ luôn làm nối tiếp: DV sau bắt đầu khi DV trước xong (không có 2 DV cùng lúc).
-   KTV "same" = cùng KTV với DV trước (không tính thời gian dọn giữa 2 DV của cùng 1 khách). */
+   Thời gian dọn/chuẩn bị chỉ tính 1 lần cho cả khách (sau DV cuối), không cộng dồn từng DV.
+   KTV "same" = cùng KTV với DV trước. */
 function getParts(){
   const parts=[{sid:$("#f-svc").value,kid:$("#f-staff").value,mode:"seq"}];
   document.querySelectorAll("#extraParts .xp").forEach(r=>parts.push({sid:r.querySelector(".xp-svc").value,kid:r.querySelector(".xp-staff").value,mode:"seq"}));
@@ -604,15 +606,17 @@ function planCombo(parts,T,excl){
       const k=stf(id);if(!k)continue;
       if(isOff(id)){fail(i,{type:"off",id},items,start);continue}
       if(!(k.skills||[]).includes(s.id)){fail(i,{type:"skill",id},items,start);continue}
-      if(!inShift(id,start,s.dur)){fail(i,{type:"shift",id},items,start);continue}
+      // DV chưa phải cuối: bỏ phần chuẩn bị (giữ chỗ − thời gian làm, mặc định 10p) → DV sau nối ngay
+      const dur=i===n-1?s.dur:Math.max(5,s.dur-svcBuf(s));
+      if(!inShift(id,start,dur)){fail(i,{type:"shift",id},items,start);continue}
       // cùng KTV làm tiếp DV trước của chính khách này → bỏ thời gian dọn của DV trước
       const cont=prev&&p.mode!=="par"&&prev.staffId===id;
       const pv=cont?virt[i-1]:null,oldBuf=pv?pv.buf:0;if(pv)pv.buf=0;
-      const buf=svcBuf(s);
-      const clash=overlaps(id,start,start+s.dur+buf,excl), vc=vbusy(id,start,start+s.dur+buf);
+      const buf=i===n-1?svcBuf(s):0; // dọn/chuẩn bị tổng 1 lần (sau DV cuối), không phải mỗi DV
+      const clash=overlaps(id,start,start+dur+buf,excl), vc=vbusy(id,start,start+dur+buf);
       if(clash.length||vc.length){if(pv)pv.buf=oldBuf;fail(i,{type:vc.length?"selfclash":"busy",id,clash},items,start);continue}
       anyFree=true;
-      const it={sid:s.id,s,staffId:id,start,dur:s.dur,buf,auto};
+      const it={sid:s.id,s,staffId:id,start,dur,buf,auto};
       virt.push(it);items.push(it);
       const r=go(i+1,items);
       if(r)return r;
