@@ -15,15 +15,16 @@ const L=require('./lib.js');const res=[];const chk=(n,c,i)=>res.push([c?'PASS':'
  let r=await combo('chị A',600,'k1','goi',[{svc:'body60',staff:'same'}]);
  chk('TH1: Nhi gội 10:00 + Body 60 cùng Nhi → cho lưu',r.canSave,r.check.slice(0,140));
  await save();let bs=(await B()).filter(x=>x.customer==='chị A');
- chk('TH1: lưu 2 lịch nối tiếp, Nhi 10:00–10:45 rồi 10:45–11:55, không dọn giữa 2 DV',bs.length===2&&bs[0].staffId==='k1'&&bs[1].staffId==='k1'&&bs[1].start===645&&bs[0].buf===0&&bs[1].buf===10&&bs[0].groupId&&bs[0].groupId===bs[1].groupId,bs.map(x=>`${x.serviceId} ${L.hm(x.start)} buf${x.buf}`).join(' | '));
+ chk('TH1: lưu 2 lịch nối tiếp, Nhi 10:00–10:35 (bỏ 10p chuẩn bị) rồi 10:35–11:45, không dọn giữa 2 DV',bs.length===2&&bs[0].staffId==='k1'&&bs[1].staffId==='k1'&&bs[0].dur===35&&bs[1].start===635&&bs[0].buf===0&&bs[1].buf===10&&bs[0].groupId&&bs[0].groupId===bs[1].groupId,bs.map(x=>`${x.serviceId} ${L.hm(x.start)} buf${x.buf}`).join(' | '));
  // B. 2 KTV nối tiếp, tự động
  r=await combo('chị B',600,'','goi',[{svc:'body60',staff:''}]);await save();
  bs=(await B()).filter(x=>x.customer==='chị B');
- chk('TH2 nối tiếp: gội 10:00 rồi body 10:45, 2 KTV khác nhau',bs.length===2&&bs[1].start===645&&bs[0].staffId!==bs[1].staffId,bs.map(x=>`${x.serviceId} ${L.hm(x.start)} ${x.staffName}`).join(' | '));
+ chk('TH2 nối tiếp: gội 10:00 rồi body 10:35, 2 KTV khác nhau',bs.length===2&&bs[1].start===635&&bs[0].staffId!==bs[1].staffId,bs.map(x=>`${x.serviceId} ${L.hm(x.start)} ${x.staffName}`).join(' | '));
+ chk('Nhiều DV: dọn/chuẩn bị tổng 10p (chỉ sau DV cuối), không cộng mỗi DV',bs[0].buf===0&&bs[1].buf===10,bs.map(x=>`buf${x.buf}`).join(','));
  // C. 2 KTV cùng lúc
  r=await combo('chị C',660,'k5','goi',[{svc:'masschan',staff:'k8'}]);await save();
  bs=(await B()).filter(x=>x.customer==='chị C');
- chk('TH2 chọn tên: Trang gội 11:00 rồi Khánh massa chân 11:45',bs.length===2&&bs[0].start===660&&bs[1].start===705,bs.map(x=>`${x.serviceId} ${L.hm(x.start)} ${x.staffName}`).join(' | '));
+ chk('TH2 chọn tên: Trang gội 11:00 rồi Khánh massa chân 11:35',bs.length===2&&bs[0].start===660&&bs[1].start===695,bs.map(x=>`${x.serviceId} ${L.hm(x.start)} ${x.staffName}`).join(' | '));
  chk('Không còn lựa chọn làm cùng lúc',!(await p.$('.xp-mode')));
  // D. trùng: Nhi đang bận (chị A tới 11:55+10) → đòi Nhi 11:00 cả 2 DV
  r=await combo('chị D',660,'k1','goi',[{svc:'body60',staff:'same'}]);
@@ -38,7 +39,7 @@ const L=require('./lib.js');const res=[];const chk=(n,c,i)=>res.push([c?'PASS':'
  chk('Tự động + cùng KTV: chọn người làm được cả massa chân và Body 90',bs.length===2&&['k1','k2','k4','k7'].includes(bs[0].staffId)&&bs[0].staffId===bs[1].staffId,bs.map(x=>x.staffName).join(','));
  // F. cùng KTV + cùng lúc → lỗi
  r=await combo('chị F',900,'k2','goi',[{svc:'masschan',staff:'same'},{svc:'cvg',staff:'k2'}]);
- chk('3 DV: My gội → massa chân → cvg 30, nối tiếp',r.canSave&&r.check.includes('15:00–15:45')&&r.check.includes('15:45–16:40')&&r.check.includes('16:40–17:20'),r.check.slice(0,200));
+ chk('3 DV: My gội → massa chân → cvg 30, nối tiếp, DV giữa không cộng 10p',r.canSave&&r.check.includes('15:00–15:35')&&r.check.includes('15:35–16:20')&&r.check.includes('16:20–17:00'),r.check.slice(0,200));
  // G. DV2 vướng: Trang làm DV2 lúc đang bận
  await p.click('#cancelEdit').catch(()=>{});
  r=await combo('chị G',615,'k6','goi',[{svc:'csd',staff:'k5'}]); // DV2 Trang 11:00 đang làm chị C
@@ -52,7 +53,7 @@ const L=require('./lib.js');const res=[];const chk=(n,c,i)=>res.push([c?'PASS':'
  r={canSave:!(await p.isDisabled('#saveBtn')),check:(await p.textContent('#check')).replace(/\s+/g,' ')};
  chk('Dời chị A sang 12:00 (không vướng chính mình)',r.canSave,r.check.slice(0,120));
  await save();bs=(await B()).filter(x=>x.customer==='chị A');
- chk('Sau sửa vẫn 2 lịch, 12:00 và 12:45',bs.length===2&&bs.map(x=>x.start).sort().join()==='720,765',bs.map(x=>L.hm(x.start)).join(','));
+ chk('Sau sửa vẫn 2 lịch, 12:00 và 12:35',bs.length===2&&bs.map(x=>x.start).sort().join()==='720,755',bs.map(x=>L.hm(x.start)).join(','));
  await p.locator('tr',{hasText:'chị A'}).first().locator('[data-edit]').click();await p.waitForTimeout(40);
  await p.click('#delBtn');await p.click('#delBtn');await p.waitForTimeout(60);
  chk('Xoá chị A → xoá cả 2 lịch',(await B()).filter(x=>x.customer==='chị A').length===0);
