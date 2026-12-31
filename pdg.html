@@ -343,11 +343,11 @@ function sha256(str){ // SHA-256 thuần JS (chạy cả khi mở file trực ti
   });
 })();
 /* ---------- defaults ---------- */
-const SVC0=[["goi","Gội đầu",45],["csd","Chăm sóc da",80],["nangco","Nâng cơ",90],["cvg","cvg 30'",40],["cvg60","cvg 60'",70],["body60","Body (60 phút)",70],["body90","Body (90 phút)",100],["masschan","Massa chân",55],["chagot","Chà gót",40]];
+const SVC0=[["goi","Gội đầu",45],["csd","Chăm sóc da",80],["nangco","Nâng cơ",90],["cvg","cvg 30'",30],["cvg60","cvg 60'",60],["body60","Body (60 phút)",60],["body90","Body (90 phút)",90],["masschan","Massa chân",55],["chagot","Chà gót",40]];
 const STAFF0=BRANCH.staff||[];
 const DEFAULT_CONFIG={
   openTime:"09:00",lastStart:"19:50",closeTime:"21:30",buffer:10,earlyMax:30,step:5,amTo:"10:30",pmFrom:"18:30",hamFrom:"09:00",hamTo:"14:00",hpmFrom:"14:00",hpmTo:"21:30",
-  services:SVC0.map(([id,name,dur])=>({id,name,dur})),
+  services:SVC0.map(([id,name,dur])=>({id,name,dur})),svcRealV1:true,
   staff:STAFF0.map(([n,sk],i)=>({id:"k"+(i+1),name:n,skills:sk.slice(),weekly:{}}))
 };
 const PALETTE=["#fbd3e5","#f6dcc8","#dcd6f2","#f3d6de","#d6e6f5","#efe5c2","#d9ecc9","#e8d9cc","#cde9ee","#f0d3c0"];
@@ -606,8 +606,8 @@ function planCombo(parts,T,excl){
       const k=stf(id);if(!k)continue;
       if(isOff(id)){fail(i,{type:"off",id},items,start);continue}
       if(!(k.skills||[]).includes(s.id)){fail(i,{type:"skill",id},items,start);continue}
-      // DV chưa phải cuối: bỏ phần chuẩn bị (giữ chỗ − thời gian làm, mặc định 10p) → DV sau nối ngay
-      const dur=i===n-1?s.dur:Math.max(5,s.dur-svcBuf(s));
+      // DV nào cũng tính đủ thời gian cài đặt; DV sau nối ngay, chỉ dọn 1 lần sau DV cuối (chốt 31/12/2026)
+      const dur=s.dur;
       if(!inShift(id,start,dur)){fail(i,{type:"shift",id},items,start);continue}
       // cùng KTV làm tiếp DV trước của chính khách này → bỏ thời gian dọn của DV trước
       const cont=prev&&p.mode!=="par"&&prev.staffId===id;
@@ -1207,7 +1207,11 @@ applyConfig();
     if(c&&Array.isArray(c.services)&&Array.isArray(c.staff)){
       const m=clone(c);if(m.amStart&&!m.amTo)m.amTo=m.amStart;if(m.pmEnd&&!m.pmFrom)m.pmFrom=m.pmEnd;
       delete m.amFrom;delete m.pmTo;   // cấu hình cũ
-      cfg=Object.assign(clone(DEFAULT_CONFIG),m);cfgIsDefault=false}
+      cfg=Object.assign(clone(DEFAULT_CONFIG),m);cfgIsDefault=false;
+      // chuyển đổi 1 lần (31/12/2026): cvg/Body về giờ làm thật, chỉ khi còn đúng số cũ
+      if(!m.svcRealV1){const OLD={cvg:[40,30],cvg60:[70,60],body60:[70,60],body90:[100,90]};
+        for(const sv of cfg.services){const o=OLD[sv.id];if(o&&+sv.dur===o[0])sv.dur=o[1]}
+        cfg.svcRealV1=true;try{store.saveConfig(clone(cfg))}catch(e){}}}
     else{cfg=clone(DEFAULT_CONFIG);cfgIsDefault=true}
     applyConfig();
   },e=>setSync("Mất kết nối dữ liệu — tải lại trang"));
