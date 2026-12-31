@@ -7,8 +7,8 @@ const L=require('./lib.js');const res=[];const chk=(n,c,i)=>res.push([c?'PASS':'
  chk('Nhi nghỉ sáng, đặt 10:00 → chặn',!r.canSave&&r.check.includes('nghỉ sớm sáng'),r.check.slice(0,60));
  chk('Gợi ý cho Nhi bắt đầu từ 10:30',s.some(x=>x.st==='k1'&&x.t===630)&&s.filter(x=>x.st==='k1').every(x=>x.t>=630),JSON.stringify(s.slice(0,4)));
  r=await L.fill(p,{svc:'goi',time:630,staff:'k1'}); chk('Nhi 10:30 → cho đặt',r.canSave);
- r=await L.fill(p,{svc:'body90',time:1050,staff:'k2'}); chk('My nghỉ chiều, Body 90 lúc 17:30 (xong 19:10) → chặn',!r.canSave&&r.check.includes('nghỉ sớm chiều'),r.check.slice(0,90));
- s=await L.suggestions(p); chk('Gợi ý cho My đều xong trước 18:30',s.filter(x=>x.st==='k2').every(x=>x.t+100<=1110),JSON.stringify(s.filter(x=>x.st==='k2')));
+ r=await L.fill(p,{svc:'body90',time:1050,staff:'k2'}); chk('My nghỉ chiều, Body 90 lúc 17:30 (xong 19:00) → chặn',!r.canSave&&r.check.includes('nghỉ sớm chiều'),r.check.slice(0,90));
+ s=await L.suggestions(p); chk('Gợi ý cho My đều xong trước 18:30',s.filter(x=>x.st==='k2').every(x=>x.t+90<=1110),JSON.stringify(s.filter(x=>x.st==='k2')));
  r=await L.fill(p,{svc:'goi',time:1065,staff:'k2'}); chk('My gội 17:45 (xong 18:30 đúng giờ về) → cho đặt',r.canSave);
  r=await L.fill(p,{svc:'goi',time:1070,staff:'k2'}); chk('My gội 17:50 (xong 18:35) → chặn',!r.canSave);
  // tu dong khong xep nhi buoi sang

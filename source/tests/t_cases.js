@@ -36,7 +36,7 @@ const results=[];function chk(name,cond,info){results.push([cond?'PASS':'FAIL',n
  st=await L.state(p); const c=st.bookings.filter(x=>x.customer.startsWith('C'));
  chk('Duyên nghỉ → Body 90 lúc 15:00 không xếp cho Duyên',!c.some(x=>x.staffId==='k4')&&c.length===3,c.map(x=>x.staffName).join(','));
  // 7. sat gio dong cua
- r=await L.fill(p,{svc:'body90',time:1190,staff:'k1'}); chk('19:50 Body 90 → cho đặt nhưng nhắc quá giờ đóng cửa',r.canSave&&r.check.includes('sau giờ đóng cửa'),r.check.slice(0,90));
+ r=await L.fill(p,{svc:'body90',time:1190,staff:'k1'}); chk('19:50 Body 90 (90p, xong 21:20 trước giờ đóng 21:30) → cho đặt, không nhắc',r.canSave&&!r.check.includes('sau giờ đóng cửa'),r.check.slice(0,90));
  const times=await p.$$eval('#f-time option',o=>o.map(x=>x.value).filter(Boolean).map(Number));
  chk('Không cho chọn giờ sau 19:50',Math.max(...times)===1190);
  chk('Không lỗi JavaScript',errs.length===0,errs.join(';'));
